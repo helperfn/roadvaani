@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f14">
+  <title>RoadVaani – speak a road problem, we report it</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🎙️</span>
+      <div>
+        <h1>RoadVaani</h1>
+        <p class="tag">Speak. We report.</p>
+      </div>
+    </div>
+    <label class="chip" title="Language">
+      <span class="sr">Language</span>
+      <select id="lang" aria-label="Language">
+        <option value="auto">Auto-detect</option>
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="ta">தமிழ்</option>
+        <option value="te">తెలుగు</option>
+      </select>
+    </label>
+  </header>
+
+  <!-- ===== REPORT TAB ===== -->
+  <main id="tab-report" class="tab active" aria-live="polite">
+    <div class="mic-wrap">
+      <button id="mic" class="mic idle" aria-pressed="false" aria-label="Tap and speak">
+        <svg viewBox="0 0 24 24" width="38%" height="38%" aria-hidden="true"><path fill="currentColor" d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm6-4a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.93V22h2v-3.07A8 8 0 0 0 20 11h-2Z"/></svg>
+        <span id="micLabel">Tap and speak</span>
+      </button>
+    </div>
+
+    <p id="status" class="status" role="status">Say what you see, e.g. “Pothole, left lane, very deep”.</p>
+    <p id="heard" class="line heard" hidden></p>
+    <p id="reply" class="line reply" hidden></p>
+
+    <section id="card" class="card" hidden aria-label="Confirm report">
+      <div id="cardText" class="card-text"></div>
+      <div class="card-actions">
+        <button id="btnSend" class="btn send">Send</button>
+        <button id="btnCancel" class="btn cancel">Cancel</button>
+      </div>
+    </section>
+
+    <section id="icons" class="icons" hidden aria-label="Tap to choose">
+      <p class="icons-title">Tap to choose</p>
+      <div id="iconGrid" class="icon-grid"></div>
+    </section>
+
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="handsFree"> Hands-free: say “Road Vaani”</label>
+      <label class="toggle"><input type="checkbox" id="cameraOn"> Attach a camera photo</label>
+    </div>
+
+    <details class="demo" id="demo">
+      <summary>No mic? Try demo phrases or type</summary>
+      <div id="demoPhrases" class="phrases"></div>
+      <form id="typeForm" class="type-form" autocomplete="off">
+        <input id="typeInput" type="text" placeholder="Type what you would say…" aria-label="Type what you would say">
+        <button class="btn small" type="submit">Go</button>
+      </form>
+      <p class="note">Demo phrases skip the microphone but run the same understanding, confirmation and saving steps.</p>
+    </details>
+  </main>
+
+  <!-- ===== MAP TAB ===== -->
+  <section id="tab-map" class="tab">
+    <div id="map" role="region" aria-label="Map of reports"></div>
+    <p id="mapNote" class="note" hidden>Map tiles need an internet connection. Reports are still saved.</p>
+  </section>
+
+  <!-- ===== LIST TAB ===== -->
+  <section id="tab-list" class="tab">
+    <div class="list-head">
+      <h2>Reports <span id="count" class="count">0</span></h2>
+      <div class="list-actions">
+        <button id="btnSample" class="btn small">Load sample data</button>
+        <button id="btnExport" class="btn small">Export JSON</button>
+        <button id="btnClear" class="btn small danger">Clear</button>
+      </div>
+    </div>
+    <p class="note">Sorted by priority: spots reported by several people come first.</p>
+    <ol id="list" class="list"></ol>
+    <p id="empty" class="empty" hidden>No reports yet. Tap the mic and say what you see.</p>
+  </section>
+
+  <nav class="tabs" aria-label="Sections">
+    <button class="tabbtn active" data-tab="report">🎙️ Report</button>
+    <button class="tabbtn" data-tab="map">🗺️ Map</button>
+    <button class="tabbtn" data-tab="list">📋 List</button>
+  </nav>
+</div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="i18n.js"></script>
+<script src="parser.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
