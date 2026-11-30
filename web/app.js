@@ -147,13 +147,15 @@
       rec.interimResults = true;
       rec.maxAlternatives = 1;
       rec.continuous = false;
-      let finalText = '', conf = 0, done = false;
+      let finalText = '', lastInterim = '', conf = 0, done = false;
       const finish = (extra) => {
         if (done) return;
         done = true;
         clearTimeout(timer);
         if (state.rec === rec) state.rec = null;
         try { rec.abort(); } catch (e) { /* ignore */ }
+        // Chrome sometimes stops without a final result; use what it showed live instead.
+        if (!finalText.trim() && lastInterim.trim()) { finalText = lastInterim; conf = 0; extra = null; }
         const out = Object.assign({ text: finalText.trim(), confidence: conf }, extra || {});
         if (!out.text && !out.error) out.error = 'no-speech';
         resolve(out);
@@ -166,6 +168,7 @@
           if (e.results[i].isFinal) { finalText += alt.transcript + ' '; conf = alt.confidence || 0; }
           else interim += alt.transcript;
         }
+        if (interim.trim()) lastInterim = interim;
         setHeard(finalText.trim() || interim);
         if (finalText.trim()) finish();
       };
@@ -193,13 +196,14 @@
   }
 
   // ---------- location and camera ----------
+  // Started when the mic is tapped so it is ready by confirm time; reuses the last fix if a new one fails.
   function getLocation() {
     return new Promise((resolve) => {
-      if (!navigator.geolocation) { resolve(null); return; }
+      if (!navigator.geolocation) { resolve(state.lastLoc || null); return; }
       navigator.geolocation.getCurrentPosition(
-        (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }),
-        () => resolve(null),
-        { enableHighAccuracy: false, timeout: 6000, maximumAge: 30000 }
+        (p) => { state.lastLoc = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }; resolve(state.lastLoc); },
+        () => resolve(state.lastLoc || null),
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 }
       );
     });
   }
@@ -290,7 +294,8 @@
   // Ask where we are; if GPS fails, ask the user to say a landmark.
   async function locate(rec, lang, simulated) {
     setStatus('Finding your location…');
-    const loc = await getLocation();
+    const loc = await (state.locPromise || getLocation());
+    state.locPromise = null;
     if (loc) return loc;
     await say('noGps', lang);
     if (!simulated && !state.cancel) {
@@ -469,6 +474,7 @@
     if (state.busy) return;
     state.busy = true; state.cancel = false;
     $('#icons').hidden = true; hideCard(); setReply(''); setHeard('');
+    state.locPromise = getLocation();
     try { await reportFlow(pre); }
     catch (e) { console.error(e); setStatus('Something went wrong. Tap the mic to try again.'); }
     finally {
