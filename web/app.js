@@ -249,24 +249,31 @@
         resolve(v);
       };
       state.cardResolve = settle;
-      $('#btnSend').textContent = 'Send (' + left + ')';
-      tick = setInterval(() => {
-        left -= 1;
-        $('#btnSend').textContent = 'Send (' + Math.max(left, 0) + ')';
-        if (left <= 0) settle('yes');
-      }, 1000);
-      if (simulated || !SR) return;
+      if (simulated || !SR) {                  // demo phrase / no mic: 4s of silence counts as yes
+        $('#btnSend').textContent = 'Send (' + left + ')';
+        tick = setInterval(() => {
+          left -= 1;
+          $('#btnSend').textContent = 'Send (' + Math.max(left, 0) + ')';
+          if (left <= 0) settle('yes');
+        }, 1000);
+        return;
+      }
+      // Real voice: no countdown (it fired while Chrome was still processing a spoken "no").
+      // Wait for yes/no; total silence sends, unclear speech asks again rather than sending.
+      $('#btnSend').textContent = 'Send';
       (async () => {
+        let heardSomething = false;
         for (let i = 0; i < 2 && !settled; i++) {
-          const h = await listen(lang, 4000);
+          const h = await listen(lang, 6000);
           if (settled) return;
           if (h.text) {
+            heardSomething = true;
             setHeard(h.text);
             const a = P.classifyAnswer(h.text);
             if (a !== 'unknown') { settle(a); return; }
-            left = 4;   // unclear speech: give another 4 seconds instead of sending
           }
         }
+        settle(heardSomething ? 'no' : 'yes');
       })();
     });
   }

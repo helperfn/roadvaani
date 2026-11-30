@@ -107,7 +107,7 @@
    'ट्रैश:trash वाटर:water फ्लड:flood डीप:deep वेरी:very बिग:big स्मॉल:small लेफ्ट:left राइट:right ' +
    'लेन:lane रोड:road इज:is इज़:is वियर्ड:weird वीयर्ड:weird यस:yes येस:yes ओके:ok ओक:ok ' +
    'वायलेशन:violation वायोलेशन:violation वॉयलेशन:violation नंबर:number प्लेट:plate सेंड:send ' +
-   'कैंसल:cancel').split(' ').forEach((p) => { const [k, v] = p.split(':'); LOAN[k.normalize('NFC')] = v; });
+   'कैंसल:cancel नो:no नॉट:not').split(' ').forEach((p) => { const [k, v] = p.split(':'); LOAN[k.normalize('NFC')] = v; });
 
   function normalize(text) {
     const t = normalizeDigits(String(text || '').toLowerCase().normalize('NFC'))
