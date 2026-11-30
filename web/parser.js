@@ -99,11 +99,21 @@
     });
   }
 
+  // English words the hi-IN recogniser may write in Devanagari -> English.
+  const LOAN = {};
+  ('पॉटहोल:pothole पोटहोल:pothole पोथोल:pothole पॉथोल:pothole पॉट:pot पोट:pot होल:hole ' +
+   'स्ट्रीट:street स्ट्रीटलाइट:streetlight लाइट:light लाइट्स:lights गार्बेज:garbage गारबेज:garbage ' +
+   'ट्रैश:trash वाटर:water फ्लड:flood डीप:deep वेरी:very बिग:big स्मॉल:small लेफ्ट:left राइट:right ' +
+   'लेन:lane रोड:road इज:is इज़:is वियर्ड:weird वीयर्ड:weird यस:yes येस:yes ओके:ok ओक:ok ' +
+   'वायलेशन:violation वायोलेशन:violation वॉयलेशन:violation नंबर:number प्लेट:plate सेंड:send ' +
+   'कैंसल:cancel').split(' ').forEach((p) => { const [k, v] = p.split(':'); LOAN[k.normalize('NFC')] = v; });
+
   function normalize(text) {
     const t = normalizeDigits(String(text || '').toLowerCase().normalize('NFC'))
       .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
       .replace(/\s+/g, ' ')
-      .trim();
+      .trim()
+      .split(' ').map((w) => LOAN[w] || w).join(' ');
     return ' ' + t + ' ';
   }
 
@@ -150,7 +160,7 @@
   function detectLang(text, fallback) {
     const counts = { hi: 0, kn: 0, ta: 0, te: 0 };
     let latin = 0;
-    for (const ch of String(text || '')) {
+    for (const ch of normalize(text)) {
       const c = ch.codePointAt(0);
       if (c >= 0x900 && c <= 0x97f) counts.hi++;
       else if (c >= 0xc80 && c <= 0xcff) counts.kn++;
@@ -212,6 +222,11 @@
     papa: 'P', quebec: 'Q', romeo: 'R', sierra: 'S', tango: 'T', uniform: 'U', victor: 'V',
     whiskey: 'W', xray: 'X', yankee: 'Y', zulu: 'Z'
   };
+  ('वन:1 टू:2 थ्री:3 फोर:4 फ़ोर:4 फाइव:5 फ़ाइव:5 सिक्स:6 सेवन:7 एट:8 नाइन:9 ज़ीरो:0 जीरो:0').split(' ')
+    .forEach((p) => { const [k, v] = p.split(':'); DIGIT_WORDS[k.normalize('NFC')] = +v; });
+  ('ए:A बी:B सी:C डी:D ई:E एफ:F जी:G एच:H आई:I जे:J के:K एल:L एम:M एन:N ओ:O पी:P क्यू:Q आर:R ' +
+   'एस:S टी:T यू:U वी:V डब्ल्यू:W एक्स:X वाई:Y ज़ेड:Z जेड:Z केए:KA').split(' ')
+    .forEach((p) => { const [k, v] = p.split(':'); LETTER_WORDS[k.normalize('NFC')] = v; });
   const REPEAT_WORDS = { double: 2, dabal: 2, dubal: 2, 'डबल': 2, triple: 3, 'ट्रिपल': 3 };
   const PLATE_STOP = new Set(['violation', 'challan', 'chalan', 'challen', 'plate', 'number', 'numberplate',
     'vehicle', 'is', 'the', 'of', 'no', 'hai', 'nambar', 'नंबर', 'प्लेट', 'पर', 'उल्लंघन', 'चालान', 'please']);
@@ -233,6 +248,7 @@
       if (Object.prototype.hasOwnProperty.call(LETTER_WORDS, tok)) { push(LETTER_WORDS[tok]); continue; }
       if (/^[a-z]$/.test(tok)) { push(tok.toUpperCase()); continue; }
       if (/^\d+$/.test(tok) && tok.length <= 4) { chars.push(...tok.split('')); repeat = 1; continue; }
+      if (/^[a-z]{1,3}\d{1,4}$/.test(tok)) { chars.push(...tok.toUpperCase().split('')); repeat = 1; continue; }
       if (/^[a-z]{2,3}$/.test(tok)) { chars.push(...tok.toUpperCase().split('')); repeat = 1; continue; }
       if (/^[a-z0-9]{6,11}$/.test(tok) && /\d/.test(tok) && /[a-z]/.test(tok)) { chars.push(...tok.toUpperCase().split('')); repeat = 1; continue; }
       // anything else is treated as noise and ignored
@@ -250,7 +266,7 @@
   // ---------- public: landmark ----------
   function extractLandmark(text) {
     const t = String(text || '').trim();
-    let m = t.match(/^(.+?)\s+(?:ke\s+pa+s+|ke\s+paas|के पास|ಹತ್ತಿರ|பக்கத்தில்|அருகில்|దగ్గర)\b/i);
+    let m = t.match(/^(.+?)\s+(?:ke\s+pa+s+|ke\s+paas|के पास|ಹತ್ತಿರ|பக்கத்தில்|அருகில்|దగ్గర)(?=\s|$|[.,])/i);
     if (!m) m = t.match(/\b(?:near|opposite|opp|at|beside)\s+(.+?)(?:\s+(?:there|is|has|in|on)\b|[.,]|$)/i);
     if (!m) return '';
     let place = m[1].trim();

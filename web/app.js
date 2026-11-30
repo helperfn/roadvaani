@@ -133,10 +133,10 @@
     if (state.rec) { try { state.rec.abort(); } catch (e) { /* ignore */ } }
   }
 
-  // Auto-detect always listens in en-IN: Chrome writes Hinglish in Latin script, which the
-  // parser detects. Following the last detected language could switch the recogniser to one
-  // the user isn't speaking, and it then returns nothing ("didn't hear anything").
-  const recLang = (lang) => (state.langMode === 'auto' ? 'en-IN' : (P.BCP47[lang] || 'en-IN'));
+  // Auto-detect always listens in hi-IN: Google's Hindi model handles Hindi, Hinglish and English
+  // (en-IN turns Hinglish into English nonsense). The parser maps English words it writes in
+  // Devanagari back to English, so English speech still gets English replies.
+  const recLang = (lang) => (state.langMode === 'auto' ? 'hi-IN' : (P.BCP47[lang] || 'en-IN'));
 
   // Resolves { text, confidence, error }. confidence 0 means "browser did not say".
   function listen(lang, timeoutMs) {
