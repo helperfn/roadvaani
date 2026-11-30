@@ -131,7 +131,26 @@
   // ---------- listening (speech to text) ----------
   function abortRec() {
     if (state.rec) { try { state.rec.abort(); } catch (e) { /* ignore */ } }
+    if (state.textWaiter) state.textWaiter('');
   }
+
+  // Typed mode (e.g. dictating into the text box with Wispr Flow): the text box replaces the mic
+  // for every step of the conversation.
+  function waitTyped(timeoutMs) {
+    return new Promise((resolve) => {
+      $('#demo').open = true;
+      const box = $('#typeInput');
+      box.focus();
+      const timer = setTimeout(() => done(''), timeoutMs);
+      function done(t) {
+        clearTimeout(timer);
+        if (state.textWaiter === done) state.textWaiter = null;
+        resolve(t ? { text: t, confidence: 1 } : { text: '', confidence: 0, error: 'no-speech' });
+      }
+      state.textWaiter = done;
+    });
+  }
+  const hear = (lang, ms) => (state.typed ? waitTyped(30000) : listen(lang, ms));
 
   // Auto-detect listens in English or Hindi only (the last detected one). Chrome hears one
   // language at a time, so reportFlow switches to the other one and asks again if it can't
@@ -181,6 +200,7 @@
 
   // Beep, show "Listening…", capture one utterance.
   async function captureSpeech(lang, timeoutMs) {
+    if (state.typed) { setStatus('Type or dictate your answer, then press Enter.'); return waitTyped(30000); }
     setMic('listening');
     setStatus(T.t('listening', lang));
     beep(880, 110);
@@ -249,7 +269,7 @@
         resolve(v);
       };
       state.cardResolve = settle;
-      if (simulated || !SR) {                  // demo phrase / no mic: 4s of silence counts as yes
+      if (simulated || (!SR && !state.typed)) {   // demo phrase / no mic: 4s of silence counts as yes
         $('#btnSend').textContent = 'Send (' + left + ')';
         tick = setInterval(() => {
           left -= 1;
@@ -264,7 +284,8 @@
       (async () => {
         let heardSomething = false;
         for (let i = 0; i < 2 && !settled; i++) {
-          const h = await listen(lang, 6000);
+          if (state.typed) setStatus('Type or dictate yes or no, then press Enter.');
+          const h = await hear(lang, 6000);
           if (settled) return;
           if (h.text) {
             heardSomething = true;
@@ -415,7 +436,7 @@
     let noise = 0, rejects = 0, flipped = false;
     // Auto mode: if the first try in one language gives nothing usable, ask again in the other.
     const flipLang = async () => {
-      if (state.langMode !== 'auto' || flipped) return false;
+      if (state.langMode !== 'auto' || flipped || state.typed) return false;
       flipped = true;
       state.lang = state.lang === 'hi' ? 'en' : 'hi';
       await say('retry', state.lang);
@@ -424,7 +445,7 @@
     while (!state.cancel) {
       const lang = replyLang();
       let heard, simulated = false;
-      if (pre) { heard = { text: pre, confidence: 1 }; simulated = true; pre = null; setHeard(heard.text); }
+      if (pre) { heard = { text: pre, confidence: 1 }; simulated = !state.typed; pre = null; setHeard(heard.text); }
       else heard = await captureSpeech(lang, 7000);
       if (state.cancel) return;
 
@@ -477,15 +498,15 @@
     }
   }
 
-  async function runReport(pre) {
+  async function runReport(pre, typed) {
     if (state.busy) return;
-    state.busy = true; state.cancel = false;
+    state.busy = true; state.cancel = false; state.typed = !!typed;
     $('#icons').hidden = true; hideCard(); setReply(''); setHeard('');
     if (state.langMode === 'auto') state.lang = 'en';   // each tap starts in English, flips to Hindi once if unclear
     try { await reportFlow(pre); }
     catch (e) { console.error(e); setStatus('Something went wrong. Tap the mic to try again.'); }
     finally {
-      state.busy = false; state.cancel = false; setMic('idle');
+      state.busy = false; state.cancel = false; state.typed = false; setMic('idle');
       if (state.handsFree) startWake();
     }
   }
@@ -708,7 +729,10 @@
     $('#typeForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const v = $('#typeInput').value.trim();
-      if (v) { $('#typeInput').value = ''; runReport(v); }
+      if (!v) return;
+      $('#typeInput').value = '';
+      if (state.textWaiter) state.textWaiter(v);     // answering a question the app asked
+      else if (!state.busy) runReport(v, true);
     });
 
     document.querySelectorAll('.tabbtn').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
