@@ -133,12 +133,17 @@
     if (state.rec) { try { state.rec.abort(); } catch (e) { /* ignore */ } }
   }
 
+  // Auto-detect always listens in en-IN: Chrome writes Hinglish in Latin script, which the
+  // parser detects. Following the last detected language could switch the recogniser to one
+  // the user isn't speaking, and it then returns nothing ("didn't hear anything").
+  const recLang = (lang) => (state.langMode === 'auto' ? 'en-IN' : (P.BCP47[lang] || 'en-IN'));
+
   // Resolves { text, confidence, error }. confidence 0 means "browser did not say".
   function listen(lang, timeoutMs) {
     return new Promise((resolve) => {
       if (!SR) { resolve({ text: '', confidence: 0, error: 'unsupported' }); return; }
       const rec = new SR();
-      rec.lang = P.BCP47[lang] || 'en-IN';
+      rec.lang = recLang(lang);
       rec.interimResults = true;
       rec.maxAlternatives = 1;
       rec.continuous = false;
@@ -481,7 +486,7 @@
     if (!SR || !state.handsFree || state.busy || state.wakeRec) return;
     const rec = new SR();
     rec.continuous = true; rec.interimResults = true;
-    rec.lang = P.BCP47[replyLang()] || 'en-IN';
+    rec.lang = recLang(replyLang());
     rec.onresult = (e) => {
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const txt = e.results[i][0].transcript;
