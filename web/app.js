@@ -133,10 +133,10 @@
     if (state.rec) { try { state.rec.abort(); } catch (e) { /* ignore */ } }
   }
 
-  // Auto-detect always listens in hi-IN: Google's Hindi model handles Hindi, Hinglish and English
-  // (en-IN turns Hinglish into English nonsense). The parser maps English words it writes in
-  // Devanagari back to English, so English speech still gets English replies.
-  const recLang = (lang) => (state.langMode === 'auto' ? 'hi-IN' : (P.BCP47[lang] || 'en-IN'));
+  // Auto-detect listens in English or Hindi only (the last detected one). Chrome hears one
+  // language at a time, so reportFlow switches to the other one and asks again if it can't
+  // understand the first try.
+  const recLang = (lang) => (state.langMode === 'auto' ? (lang === 'hi' ? 'hi-IN' : 'en-IN') : (P.BCP47[lang] || 'en-IN'));
 
   // Resolves { text, confidence, error }. confidence 0 means "browser did not say".
   function listen(lang, timeoutMs) {
@@ -189,7 +189,7 @@
   // ---------- language ----------
   const replyLang = () => (state.langMode === 'auto' ? state.lang : state.langMode);
   function learnLang(parsed) {
-    if (state.langMode === 'auto' && parsed && parsed.lang) state.lang = parsed.lang;
+    if (state.langMode === 'auto' && parsed && (parsed.lang === 'en' || parsed.lang === 'hi')) state.lang = parsed.lang;
   }
 
   // ---------- location and camera ----------
@@ -400,7 +400,15 @@
 
   // ---------- the main flow ----------
   async function reportFlow(pre) {
-    let noise = 0, rejects = 0;
+    let noise = 0, rejects = 0, flipped = false;
+    // Auto mode: if the first try in one language gives nothing usable, ask again in the other.
+    const flipLang = async () => {
+      if (state.langMode !== 'auto' || flipped) return false;
+      flipped = true;
+      state.lang = state.lang === 'hi' ? 'en' : 'hi';
+      await say('retry', state.lang);
+      return true;
+    };
     while (!state.cancel) {
       const lang = replyLang();
       let heard, simulated = false;
@@ -420,6 +428,7 @@
         showIcons(lang); return;
       }
       if (!heard.text) {                       // silence: say so and stop listening
+        if (!simulated && await flipLang()) continue;
         await say('nothing', lang); setStatus(T.t('nothing', lang)); return;
       }
       if (heard.confidence > 0 && heard.confidence < 0.6) {   // too noisy to trust
@@ -436,6 +445,7 @@
 
       if (parsed.mode === 'plate') { await plateFlow(parsed, l2, simulated); return; }
 
+      if (parsed.mode === 'unknown' && !simulated && await flipLang()) continue;
       if (parsed.mode === 'unknown') {         // ask once, accept a one-word answer
         await say('askHazard', l2);
         if (simulated) { showIcons(l2); return; }
