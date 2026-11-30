@@ -1,0 +1,13 @@
+{
+  "buildCommand": "",
+  "outputDirectory": "web",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "Permissions-Policy", "value": "microphone=(self), geolocation=(self), camera=(self)" }
+      ]
+    }
+  ]
+}
