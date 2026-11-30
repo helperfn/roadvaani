@@ -481,7 +481,7 @@
     if (state.busy) return;
     state.busy = true; state.cancel = false;
     $('#icons').hidden = true; hideCard(); setReply(''); setHeard('');
-    state.locPromise = getLocation();
+    if (state.langMode === 'auto') state.lang = 'en';   // each tap starts in English, flips to Hindi once if unclear
     try { await reportFlow(pre); }
     catch (e) { console.error(e); setStatus('Something went wrong. Tap the mic to try again.'); }
     finally {
@@ -667,6 +667,11 @@
     if (state.langMode !== 'auto') state.lang = state.langMode;
     state.cameraOn = !!prefs.cameraOn;
     $('#lang').value = state.langMode;
+    // Warm up GPS on load only if already allowed (a prompt during mic start can break listening).
+    try {
+      navigator.permissions.query({ name: 'geolocation' })
+        .then((p) => { if (p.state === 'granted') state.locPromise = getLocation(); }).catch(() => {});
+    } catch (e) { /* ignore */ }
     $('#cameraOn').checked = state.cameraOn;
 
     $('#mic').addEventListener('click', () => { if (state.busy) cancelAll(); else runReport(); });
