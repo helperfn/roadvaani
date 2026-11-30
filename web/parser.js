@@ -17,6 +17,7 @@
     pothole: [
       'pothole', 'potholes', 'pot hole', 'pit', 'hole', 'gaddha', 'gadda', 'gadha', 'gaddhe',
       'khadda', 'khaddha', 'gadda', 'गड्ढा', 'गड्ढे', 'गढ्ढा', 'गड्डा', 'खड्डा',
+      'गड्ढ', 'गड्ड', 'गद्द', 'गढ़', 'गड़ा', 'गड़े','गढ्ढ', 'गड्‍ढ', 'खड्ड', 'खड्ढ', 'गडढ', 'गड्ढ़', 'गाड्डा', 'पॉटहोल',
       'ಗುಂಡಿ', 'gundi', 'குழி', 'kuzhi', 'kuli', 'గుంత', 'gunta', 'gundlu'
     ],
     streetlight: [
